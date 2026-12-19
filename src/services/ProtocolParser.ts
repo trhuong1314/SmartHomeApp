@@ -11,6 +11,10 @@ export type StatusData = {
   humidity?: number;
   light?: number;
   gas?: number;
+  raw?: number;
+  alarm?: string;
+  state?: string;
+  mode?: string;
   lock?: string;
   fan?: string;
   curtain?: number;
@@ -58,6 +62,18 @@ class ProtocolParser {
           case 'GAS':
             data.gas = parseFloat(value);
             break;
+          case 'RAW':
+            data.raw = Number(value);
+            break;
+          case 'ALARM':
+            data.alarm = value;
+            break;
+          case 'STATE':
+            data.state = value;
+            break;
+          case 'MODE':
+            data.mode = value;
+            break;
           case 'LOCK':
             data.lock = value; // "ON" hoặc "OFF"
             break;
@@ -90,7 +106,7 @@ class ProtocolParser {
     // Xử lý NACK
     if (header === 'NACK') {
       // NACK:LOCK:OPEN:ERR01 → command = "LOCK:OPEN", error = "ERR01"
-      if (parts.length < 4) {
+      if (parts.length < 3) {
         return {type: 'UNKNOWN', raw: message};
       }
       const error = parts[parts.length - 1];
@@ -120,9 +136,13 @@ class ProtocolParser {
       ERR01: 'Sai mật khẩu',
       ERR02: 'Đang bị khóa tạm',
       ERR03: 'Cảm biến lỗi',
-      ERR04: 'Động cơ bị kẹt',
+      BUSY: 'ESP32 đang bận. Kiểm tra trạng thái trước khi gửi lại.',
+      ERR04: 'STM32 không xác nhận được lệnh khóa cửa.',
       ERR05: 'Lệnh không hợp lệ',
-      ERR06: 'Timeout',
+      ERR06: 'Quá thời gian chờ',
+      ERR07: 'Chức năng này chỉ được điều khiển tại chỗ.',
+      ERR08:
+        'Hãy chờ rèm dừng, kiểm tra cấu hình và xác nhận mốc bằng mắt trước khi chạy.',
     };
     return errors[code] || `Lỗi không xác định (${code})`;
   }
