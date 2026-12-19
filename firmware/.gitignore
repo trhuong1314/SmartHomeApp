@@ -1,0 +1,17 @@
+/build/
+*.o
+*.d
+*.elf
+*.hex
+*.bin
+*.map
+*.su
+/.metadata/
+/.settings/
+/Debug/
+/Release/
+node_modules/
+__pycache__/
+*.pyc
+# Công cụ và ảnh rà soát kế hoạch không thuộc source firmware.
+/tools/plan_edit/

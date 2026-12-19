@@ -1,78 +1,54 @@
 /** @file main.c
- * @brief Nhấp nháy LED PB12 dùng DWT làm mốc thời gian
- * @note Không dùng vòng lặp rỗng để delay
- * 		 SYSCLK sau reset = HSI 8MHz
+ * @brief Khởi động và điều phối vòng lặp bare-metal.
  */
-
-#include "stm32f103xb.h"
+#include "app.h"
 #include "led.h"
+#include "stepper_tim.h"
+#include "stm32f103xb.h"
+#include "timebase.h"
+#include "timebase_us.h"
 
-// Tần số SYSCLK thực tế
-static const uint32_t SYSCLK_HZ = 8000000UL;
+/* Cấu hình hiện tại dùng HSI 8 MHz, APB2 chia 1. */
+#define PCLK2_HZ 8000000UL
 
-// Chu kỳ nhấp nháy LED (ms)
-static const uint32_t LED_INTERVAL_MS = 500UL;
+static volatile bool obs_dwt_ready; /* DWT chỉ dùng đo hiệu năng. */
 
-/**
- * @brief Bật DWT làm mốc thời gian theo chu kỳ CPU
- * @note Yêu cầu TRCENA trong DEMCR và CYCCNTENA trong DWT_CTRL
- */
-static void dwt_init(void)
+/* PPRE1 chia 1: clock TIM2–4 = PCLK1. Chia từ 2 trở lên: clock TIM2–4 = 2 × PCLK1.
+ * SystemCoreClock phải phản ánh HCLK thực tại lúc khởi tạo. */
+static uint32_t apb1_timer_hz(void)
 {
-	// Bật trace/debug để DWT hoạt động
-	CoreDebug->DEMCR |= CoreDebug_DEMCR_TRCENA_Msk;
-
-	// Reset bộ đếm chu kỳ về 0 trước khi bật
-	DWT->CYCCNT = 0;
-
-	// Bật bộ đếm CYCCNT
-	DWT->CTRL |= DWT_CTRL_CYCCNTENA_Msk;
-}
-
-/** @brief Đọc số chu kỳ CPU đã trôi qua kể từ khi dwt_init */
-static inline uint32_t dwt_cycles(void)
-{
-	return DWT->CYCCNT;
-}
-
-/**
- * @brief chuyển đổi mili giây sang số chu kỳ CPU
- * @note  dùng 64 bit trung gian để tránh tràn khi nhân
- */
-static uint32_t ms_to_cycles(uint32_t ms)
-{
-	return (uint32_t)(((uint64_t)ms * SYSCLK_HZ) / 1000ULL);
+    switch (RCC->CFGR & RCC_CFGR_PPRE1) {
+    case RCC_CFGR_PPRE1_DIV16: return SystemCoreClock / 8U;
+    case RCC_CFGR_PPRE1_DIV8:  return SystemCoreClock / 4U;
+    case RCC_CFGR_PPRE1_DIV4:  return SystemCoreClock / 2U;
+    default:                   return SystemCoreClock; /* Chia 1 hoặc 2. */
+    }
 }
 
 int main(void)
 {
-	// Khởi tạo LED (PB12 output push-pull, led tắt)
-	led_init();
+    /* Hạ các ngõ vào ULN2003 ngay cả khi khởi tạo SysTick thất bại. */
+    stepper_gpio_init();
+    led_init();
+    if (!timebase_init(SystemCoreClock)) {
+        /* Dừng lỗi có chủ ý vì các hạn thời gian đều cần tick. */
+        for (;;) {
+            __WFI();
+        }
+    }
 
-	// Khởi tạo mốc thời gian
-	dwt_init();
+    const uint32_t timer_hz = apb1_timer_hz();
+    app_uart_init(PCLK2_HZ);
+    app_local_init();
+    app_curtain_init(timer_hz);
+    app_gas_init(PCLK2_HZ);
+    obs_dwt_ready = timebase_us_init(SystemCoreClock);
+    app_dht_init(timer_hz);
+    app_door_init(timer_hz);
+    app_light_init();
+    app_display_init(SystemCoreClock); /* PPRE1 chia 1. */
 
-	const uint32_t interval_cycles = ms_to_cycles(LED_INTERVAL_MS);
-
-	// Mốc thời điểm đổi led kế tiếp
-	uint32_t next_toggle = dwt_cycles() + interval_cycles;
-
-	// Trạng thái led hiện tại: 0 = tắt, 1 = sáng
-	uint8_t led_is_on = 0;
-
-	while(1)
-	{
-		uint32_t now = dwt_cycles();
-
-		if ((int32_t)(now - next_toggle) >= 0) {
-			if (led_is_on) {
-				led_off();
-				led_is_on = 0;
-			} else {
-				led_on();
-				led_is_on = 1;
-			}
-			next_toggle += interval_cycles;
-		}
-	}
+    for (;;) {
+        app_run_once();
+    }
 }
