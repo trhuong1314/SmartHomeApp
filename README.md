@@ -1,3 +1,9 @@
+# SmartHomeApp
+
+**[Nạp cầu nối ESP32 bằng Arduino IDE và kết nối điện thoại](arduino/README.md)** · [Mở thư mục sketch](arduino/SmartHomeBridge)
+
+Các bước React Native bên dưới dành cho người phát triển ứng dụng Android.
+
 This is a new [**React Native**](https://reactnative.dev) project, bootstrapped using [`@react-native-community/cli`](https://github.com/react-native-community/cli).
 
 # Getting Started
