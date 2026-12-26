@@ -39,3 +39,6 @@ static void fire_tick(void)
     timer.SR = TIM_SR_UIF;
     TIM2_IRQHandler();
 }
+
+
+

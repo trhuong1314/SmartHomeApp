@@ -49,3 +49,4 @@ step_snapshot_t stepper_snapshot(void);
 void TIM2_IRQHandler(void);
 
 #endif
+

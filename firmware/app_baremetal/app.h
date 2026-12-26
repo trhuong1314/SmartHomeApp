@@ -20,14 +20,15 @@ bool app_gas_alarm_active(void);
 void app_curtain_status(bt_status_t *out);
 /** @brief Thực hiện ngay trong vòng chính, trả true nếu chấp nhận lệnh. */
 bool app_curtain_execute(curtain_command_t command);
-/** @brief Khóa cửa từ vòng chính qua cùng module với keypad. */
+/** @brief Lệnh cửa từ app. RTOS gọi khi đang giữ control_lock. */
+bool app_door_open(void);
 bool app_door_close(void);
 /** @brief Trạng thái lệnh servo, không có cảm biến chốt. */
 const char *app_door_status(void);
 
 /** @brief Chạy đúng một lượt công việc của vòng chính. */
 void app_run_once(void);
-/** @brief Chuẩn bị LCD 16x2 ở CN9, PCLK1 tính theo Hz. */
+/** @brief Chuẩn bị OLED 0.96" (SSD1306) ở CN9, PCLK1 tính theo Hz. */
 void app_display_init(uint32_t pclk_hz);
 /** @brief Tiến tối đa một giao dịch nếu lịch ADC cho phép. */
 void app_display_poll(bool allow_bus);
@@ -57,11 +58,16 @@ void app_gas_poll(void);
 /** @brief Trả về true khi cần tránh giao dịch dài trong lúc hiệu chuẩn hoặc đo. */
 bool app_gas_adc_pending(void);
 
-/** @brief Khởi tạo keypad và PWM trước khi ra lệnh khóa. */
+/** @brief Khởi tạo PWM trước khi ra lệnh khóa. */
 void app_door_init(uint32_t timer_hz);
 /** @brief Quét tối đa một hàng, duy trì đồng hồ tự khóa. */
 void app_door_poll(void);
-void app_door_scan(void);
+#if 0 /* API RFID giữ lại khi khôi phục đầu đọc. */
+void app_door_scan(void); /* Bare-metal: đọc thẻ rồi áp dụng ngay. */
+void app_door_reader_poll(void); /* Chỉ luồng sở hữu I2C1 được gọi. */
+bool app_door_card_pending(void); /* Cùng luồng đọc thẻ. */
+void app_door_apply_card(void); /* RTOS: gọi khi đang giữ control_lock. */
+#endif
 
 /** @brief Chuẩn bị TIM3 cho DHT11. */
 void app_dht_init(uint32_t timer_hz);

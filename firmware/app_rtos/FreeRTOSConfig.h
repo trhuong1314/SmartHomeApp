@@ -8,6 +8,10 @@ extern uint32_t SystemCoreClock;
 void rtos_fault(const char *file, unsigned line);
 
 #define configCPU_CLOCK_HZ SystemCoreClock
+#ifdef SMART_HOME_TRACE
+void runtime_trace_switch(const char *name);
+#define traceTASK_SWITCHED_IN() runtime_trace_switch(pxCurrentTCB->pcTaskName)
+#endif
 #define configTICK_RATE_HZ 1000U
 #define configTICK_TYPE_WIDTH_IN_BITS TICK_TYPE_WIDTH_32_BITS
 #define configUSE_PREEMPTION 1

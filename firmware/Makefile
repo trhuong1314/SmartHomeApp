@@ -18,6 +18,12 @@ OBJCOPY := $(PREFIX)objcopy
 SIZE := $(PREFIX)size
 HOST_CC ?= gcc
 BUILD_DIR := build/$(APP)
+ifeq ($(TRACE),1)
+ifneq ($(APP),rtos)
+$(error TRACE=1 requires APP=rtos)
+endif
+BUILD_DIR := build/rtos-trace
+endif
 TARGET := $(BUILD_DIR)/firmware
 LINKER_SCRIPT := linker/stm32f103c8.ld
 CMSIS_DIR ?= cmsis
@@ -27,6 +33,9 @@ FREERTOS_HEAP ?= none
 
 CPU_FLAGS := -mcpu=cortex-m3 -mthumb -mfloat-abi=soft
 CPPFLAGS := -DSTM32F103xB -I"$(CMSIS_DIR)" -Idrivers -Imodules -Iapp_$(APP)
+ifeq ($(TRACE),1)
+CPPFLAGS += -DSMART_HOME_TRACE
+endif
 CFLAGS := $(CPU_FLAGS) -std=c99 -Os -g3 -Wall -Wextra -Wshadow \
           -ffreestanding -fno-common -fno-builtin -ffunction-sections -fdata-sections
 ASFLAGS := $(CPU_FLAGS) -g3
@@ -39,7 +48,8 @@ EXTRA_LDFLAGS ?=
 LDLIBS ?=
 
 # Driver/module là cùng tập file cho hai bản. Chỉ chọn một thư mục app.
-COMMON_SOURCES := $(wildcard startup/*.c drivers/*.c modules/*.c)
+# Giữ nguồn RC522/keypad/LCD cũ để khôi phục sau. Bản demo dùng OLED 0.96".
+COMMON_SOURCES := $(filter-out drivers/rc522.c drivers/keypad.c drivers/lcd2004.c modules/keypad_lock.c,$(wildcard startup/*.c drivers/*.c modules/*.c))
 # main2.c la chuong trinh test LCD doc lap dung Keil.
 APP_SOURCES := $(filter-out app_baremetal/main2.c,$(wildcard app_$(APP)/*.c))
 ASM_SOURCES := $(wildcard startup/*.S)
@@ -109,8 +119,8 @@ build/host/test_stepper_gpio.exe: tests/host/test_stepper_gpio.c tests/host/mock
 	$(HOST_CC) $(HOST_CFLAGS) -isystem cmsis -Idrivers "$<" -o "$@"
 build/host/test_bluetooth.exe: tests/host/test_bluetooth.c app_baremetal/app_uart.c app_baremetal/app.h modules/bt_protocol.c $(wildcard drivers/*.h modules/*.h) Makefile | prepare-host
 	$(HOST_CC) $(HOST_CFLAGS) -Idrivers -Imodules -Iapp_baremetal "$<" modules/bt_protocol.c -o "$@"
-build/host/test_lcd.exe: tests/host/test_lcd.c drivers/lcd2004.c modules/display.c drivers/lcd2004.h drivers/i2c2.h modules/display.h modules/bt_protocol.h Makefile | prepare-host
-	$(HOST_CC) $(HOST_CFLAGS) -Idrivers -Imodules "$<" drivers/lcd2004.c modules/display.c -o "$@"
+build/host/test_lcd.exe: tests/host/test_lcd.c drivers/oled_ssd1306.c modules/display.c drivers/oled_ssd1306.h drivers/i2c2.h modules/display.h modules/bt_protocol.h Makefile | prepare-host
+	$(HOST_CC) $(HOST_CFLAGS) -Idrivers -Imodules "$<" drivers/oled_ssd1306.c modules/display.c -o "$@"
 build/host/test_i2c2.exe: tests/host/test_i2c2.c drivers/i2c2.c drivers/i2c2.h drivers/clock_ms.h Makefile | prepare-host
 	$(HOST_CC) $(HOST_CFLAGS) -isystem cmsis -Idrivers "$<" -o "$@"
 build/host/%.exe: tests/host/%.c $(HOST_SOURCES) Makefile | prepare-host
@@ -122,3 +132,6 @@ flash-hint:
 	@& './tools/build_support.ps1' -Action flash-hint -App '$(APP)'
 
 -include $(DEPS) $(filter-out build/host/test_curtain.d,$(HOST_BINS:.exe=.d))
+
+
+

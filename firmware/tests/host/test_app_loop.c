@@ -15,7 +15,6 @@ static bool calibrated, timeout, aborted;
 
 uint32_t timebase_now_ms(void) { return now; }
 void app_curtain_poll(void) { assert(phase == 0); phase = 1; }
-void app_door_scan(void) { assert(!app_gas_adc_pending()); }
 void app_door_poll(void) { assert(phase == 1); phase = 2; }
 void app_led_poll(void) { assert(phase == 2); phase = 3; }
 void app_uart_poll(void) { assert(phase == 3); phase = 4; }

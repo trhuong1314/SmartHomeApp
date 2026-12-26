@@ -111,3 +111,4 @@ int main(void)
     puts("PASS: TIM2 stopped, clock/period limits, 24 H4 permutations x 8 phases");
     return 0;
 }
+

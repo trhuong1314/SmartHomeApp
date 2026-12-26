@@ -57,3 +57,4 @@ void SysTick_Handler(void)
     /* ISR chỉ cập nhật mốc thời gian. */
 	tick_ms++;
 }
+

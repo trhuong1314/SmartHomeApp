@@ -238,13 +238,15 @@ const DashboardScreen = () => {
           }
           statusColor={isLocked ? COLORS.success : COLORS.warning}>
           <View style={styles.btnRow}>
-            <Text style={{color: COLORS.textSecondary}}>
-              Quét thẻ đã đăng ký tại cửa
-            </Text>
+            <TouchableOpacity
+              style={[styles.btn, styles.btnPrimary]}
+              onPress={() => sendCommand('LOCK:OPEN')}>
+              <Text style={styles.btnText}>Mở cửa</Text>
+            </TouchableOpacity>
             <TouchableOpacity
               style={[styles.btn, styles.btnDanger]}
               onPress={() => sendCommand('LOCK:CLOSE')}>
-              <Text style={styles.btnText}>Khóa</Text>
+              <Text style={styles.btnText}>Đóng cửa</Text>
             </TouchableOpacity>
           </View>
         </Card>

@@ -11,7 +11,7 @@ void app_run_once(void)
 
     /* I2C có thể giữ CPU lâu hơn hạn ADC. Vẫn kiểm tra tuổi mẫu lux. */
     app_light_poll(!app_gas_adc_pending());
-    if (!app_gas_adc_pending()) app_door_scan();
+    /* RC522 tạm ngưng: if (!app_gas_adc_pending()) app_door_scan(); */
     app_dht_poll();
     app_led_poll();
     app_uart_poll();

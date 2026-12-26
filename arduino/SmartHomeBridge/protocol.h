@@ -6,7 +6,7 @@
 // Chỉ cho qua các lệnh của giao diện, một lệnh trên mỗi tin WebSocket.
 static bool allowed(const char *s, size_t n) {
     static const char *const commands[] = {
-        "STATUS:GET", "LOCK:CLOSE", "ESTOP", "CURTAIN:CAL",
+        "STATUS:GET", "LOCK:OPEN", "LOCK:CLOSE", "ESTOP", "CURTAIN:CAL",
         "CURTAIN:SETCLOSED", "CURTAIN:SETOPEN", "CURTAIN:JOGUP",
         "CURTAIN:JOGDOWN", "CURTAIN:OPEN", "CURTAIN:CLOSE",
         "CURTAIN:STOP", "CURTAIN:AUTO", "CURTAIN:MANUAL"

@@ -1,5 +1,5 @@
 /** @file app_display.c
- * @brief Lấy bản chụp định kỳ, hoãn giao dịch khi ADC đang chờ.
+ * @brief Lấy bản chụp định kỳ lên OLED 0.96" I2C2, hoãn giao dịch khi ADC đang chờ.
  */
 #include "app.h"
 #include "clock_ms.h"
@@ -9,14 +9,14 @@
 static uint32_t last_render;
 static uint32_t last_service;
 static bool last_alarm;
-static lcd_screen_t screen;
-static volatile lcd_status_t obs_lcd;
+static oled_screen_t screen;
+static volatile oled_status_t obs_oled;
 
 void app_display_init(uint32_t pclk_hz)
 {
     const uint32_t now = timebase_now_ms();
     (void)i2c2_init(pclk_hz);
-    lcd2004_init(now);
+    oled_ssd1306_init(now);
     last_render = now - DISPLAY_PERIOD_MS;
     last_service = now;
 }
@@ -35,7 +35,7 @@ void app_display_poll(bool allow_bus)
     }
     if (allow_bus && now != last_service) {
         last_service = now;
-        lcd2004_poll(now, &screen);
-        obs_lcd = lcd2004_status();
+        oled_ssd1306_poll(now, &screen);
+        obs_oled = oled_ssd1306_status();
     }
 }

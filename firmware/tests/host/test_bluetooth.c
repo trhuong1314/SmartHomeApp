@@ -64,6 +64,7 @@ bool app_curtain_execute(curtain_command_t cmd)
     return cmd != CURTAIN_OPEN;
 }
 const char *app_door_status(void) { return "ON"; }
+bool app_door_open(void) { return true; }
 bool app_door_close(void) { ++closes; return true; }
 
 static void poll(const char *bytes)
@@ -87,7 +88,7 @@ int main(void)
     poll("CLOSE\r\nCURTAIN:OPEN\n");
     expect("ACK:LOCK:CLOSE\nNACK:CURTAIN:OPEN:ERR08\n");
     poll("LOCK:OPEN\nFAN:OFF\nGAS:ALARM:OFF\n");
-    expect("NACK:LOCK:OPEN:ERR07\nNACK:FAN:OFF:ERR07\nNACK:GAS:ALARM:OFF:ERR07\n");
+    expect("ACK:LOCK:OPEN\nNACK:FAN:OFF:ERR07\nNACK:GAS:ALARM:OFF:ERR07\n");
     poll("LOCK:");
     clock_ms += 250U;
     poll("CLOSE\n");
@@ -118,7 +119,7 @@ int main(void)
     assert(!strcmp(wire, "EVENT:GAS:ALERT\nSTATUS:T=27:H=65:LUX=0:RAW=2100:ALARM=ON:FAN=ON:LOCK=ON:STATE=OPENED:CUR=100:MODE=MANUAL\nACK:LOCK:CLOSE\n"));
     poll("LOCK:OPEN\n");
     printf("%s", wire);
-    assert(strstr(wire, "NACK:LOCK:OPEN:ERR07\n"));
+    assert(strstr(wire, "ACK:LOCK:OPEN\n"));
     written = 0;
     clock_ms += 1000U;
     poll("");

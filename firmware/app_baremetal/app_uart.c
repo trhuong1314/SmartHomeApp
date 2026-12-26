@@ -69,6 +69,9 @@ static void dispatch(bt_command_t cmd, uint32_t now)
     if (!slot && cmd != BT_STOP && cmd != BT_ESTOP) return;
     const char *error = NULL;
     switch (cmd) {
+    case BT_LOCK_OPEN:
+        if (!app_door_open()) error = "ERR04";
+        break;
     case BT_LOCK_CLOSE:
         if (!app_door_close()) error = "ERR04";
         break;
@@ -76,7 +79,7 @@ static void dispatch(bt_command_t cmd, uint32_t now)
         /* Chỉ dừng chuyển động rèm, không vô hiệu hóa báo gas. */
         (void)app_curtain_execute(CURTAIN_STOP);
         break;
-    case BT_LOCK_OPEN: case BT_FAN_ON: case BT_FAN_OFF: case BT_ALARM_OFF:
+    case BT_FAN_ON: case BT_FAN_OFF: case BT_ALARM_OFF:
         error = "ERR07";
         break;
     case BT_BAD:

@@ -28,7 +28,7 @@ static QueueHandle_t lcd_queue;
 static volatile unsigned fault_line;
 static const char *volatile fault_source;
 static volatile uint32_t lock_misses;
-static volatile lcd_status_t obs_lcd;
+static volatile oled_status_t obs_oled;
 static volatile UBaseType_t free_words[TASK_COUNT];
 static volatile uint32_t overruns[TASK_COUNT];
 static StaticTask_t tcbs[TASK_COUNT];
@@ -56,7 +56,14 @@ void vApplicationStackOverflowHook(TaskHandle_t handle, char *name)
     rtos_fault(name, 0U);
 }
 
+#ifdef SMART_HOME_TRACE
+void runtime_trace_init(void);
+void runtime_trace_poll(unsigned id, uint32_t kind);
+/* Giữ clock lõi khi Idle để CYCCNT theo sát thời gian thực. */
+void vApplicationIdleHook(void) {}
+#else
 void vApplicationIdleHook(void) { __WFI(); }
+#endif
 
 static void control(void)
 {
@@ -89,7 +96,7 @@ static void control(void)
 
 static void bluetooth(void)
 {
-    /* Lệnh từ điện thoại dùng cùng module với khóa RFID và điều khiển rèm.
+    /* Lệnh từ điện thoại dùng cùng module điều khiển khóa cửa và rèm.
      * Không giữ mutex trong lúc đợi truyền byte ra dây. */
     if (xSemaphoreTake(control_lock, CONTROL_WAIT_TICKS) == pdTRUE) {
         app_uart_poll();
@@ -98,26 +105,31 @@ static void bluetooth(void)
     } else ++lock_misses;
 }
 
-/* Một task sở hữu I2C1. Mutex đồng bộ trạng thái khóa với Control và UART. */
+/* Light sở hữu I2C1. Phần quét RC522 tạm ngưng ở bản demo. */
 static void light(void)
 {
     app_light_poll(true);
+#if 0 /* Khôi phục phần này khi dùng lại RC522. */
+    app_door_reader_poll();
+    if (!app_door_card_pending()) return;
+
     if (xSemaphoreTake(control_lock, CONTROL_WAIT_TICKS) == pdTRUE) {
-        app_door_scan();
+        app_door_apply_card();
         const BaseType_t released = xSemaphoreGive(control_lock);
         configASSERT(released == pdTRUE);
     } else ++lock_misses;
+#endif
 }
 
 static void display(void)
 {
-    static lcd_screen_t screen;
+    static oled_screen_t screen;
     bt_status_t data;
     if (xQueueReceive(lcd_queue, &data, 0U) == pdPASS) {
         display_render(&screen, &data);
     }
-    lcd2004_poll(timebase_now_ms(), &screen);
-    obs_lcd = lcd2004_status();
+    oled_ssd1306_poll(timebase_now_ms(), &screen);
+    obs_oled = oled_ssd1306_status();
 }
 
 typedef struct {
@@ -134,7 +146,7 @@ static const job_t jobs[TASK_COUNT] = {
     {"Bluetooth", bluetooth,    5U, 3U},
     {"DHT11",     app_dht_poll, 2U, 3U},
     {"Light",     light,       10U, 2U},
-    {"LCD",       display,      2U, 1U}
+    {"OLED",      display,      2U, 1U}
 };
 
 static void periodic(void *arg)
@@ -144,7 +156,13 @@ static void periodic(void *arg)
     TickType_t mark = xTaskGetTickCount();
     TickType_t audit = mark;
     for (;;) {
+#ifdef SMART_HOME_TRACE
+        runtime_trace_poll(id, 1U);
+#endif
         job->poll();
+#ifdef SMART_HOME_TRACE
+        runtime_trace_poll(id, 2U);
+#endif
         if (mark - audit >= configTICK_RATE_HZ) {
             free_words[id] = uxTaskGetStackHighWaterMark(NULL);
             audit = mark;
@@ -168,13 +186,18 @@ int main(void)
     app_local_init();
     app_curtain_init(HSI_HZ);
     app_gas_init(HSI_HZ);
+#ifdef SMART_HOME_TRACE
+    configASSERT(timebase_us_init(SystemCoreClock));
+    runtime_trace_init();
+#else
     (void)timebase_us_init(SystemCoreClock);
+#endif
     app_dht_init(HSI_HZ);
     app_door_init(HSI_HZ);
     app_light_init();
     const i2c2_result_t bus = i2c2_init(HSI_HZ);
     configASSERT(bus == I2C2_OK);
-    lcd2004_init(0U);
+    oled_ssd1306_init(0U);
     app_uart_init(HSI_HZ);
 
     control_lock = xSemaphoreCreateMutexStatic(&control_storage);

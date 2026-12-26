@@ -8,7 +8,7 @@
 #define BUS_HZ 100000U
 #define MHZ 1000000U
 #define TRANSFER_MS 3U
-#define LCD_BURST_MAX 6U
+#define I2C2_BURST_MAX 17U /* Tối đa 1 byte điều khiển + 16 byte dữ liệu OLED. */
 #define PINS (GPIO_CRH_MODE10 | GPIO_CRH_CNF10 | GPIO_CRH_MODE11 | GPIO_CRH_CNF11)
 #define AF_OD (GPIO_CRH_MODE10_1 | GPIO_CRH_CNF10 | GPIO_CRH_MODE11_1 | GPIO_CRH_CNF11)
 static uint32_t clock_hz;
@@ -57,7 +57,7 @@ static i2c2_result_t wait_flag(uint32_t mask, uint32_t start)
 
 i2c2_result_t i2c2_write(uint8_t addr, const uint8_t *data, uint8_t len)
 {
-    if (!clock_hz || addr > 0x7FU || (len && !data) || len > LCD_BURST_MAX)
+    if (!clock_hz || addr > 0x7FU || (len && !data) || len > I2C2_BURST_MAX)
         return I2C2_INVALID;
     const uint32_t start = timebase_now_ms();
     while (I2C2->SR2 & I2C_SR2_BUSY) {
